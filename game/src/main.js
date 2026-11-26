@@ -85,22 +85,28 @@ function endGame(title, lines) {
 
 function finishMissionLanding(plane, sinkFpm) {
   const mission = game.mission;
-  const judged = judgeLanding(mission, plane, sinkFpm);
-  audio.touchdown(sinkFpm < 300);
   const allRingsDone = mission.ringsHit >= mission.ringsTotal;
+  // The landing only scores when it finishes the mission. An early
+  // touchdown is just a touch-and-go: no points, so bouncing on the runway
+  // can never farm the score, and the mission carries on.
   if (mission.def.id === 'canyon') {
+    const judged = judgeLanding(mission, plane, sinkFpm);
+    audio.touchdown(sinkFpm < 300);
     mission.done = true;
     mission.result = 'complete';
     endGame('TIME TRIAL DONE', missionSummary(mission));
     return;
   }
-  if (allRingsDone) {
-    mission.done = true;
-    mission.result = 'landed';
-    endGame('MISSION COMPLETE', [...missionSummary(mission), judged.quality]);
+  if (!allRingsDone) {
+    audio.touchdown(sinkFpm < 300);
+    setMessage(mission, 'Down early. The rings are still waiting. Take off again.', 5);
     return;
   }
-  setMessage(mission, 'Down, but the job is not done. Take off again.', 5);
+  const judged = judgeLanding(mission, plane, sinkFpm);
+  audio.touchdown(sinkFpm < 300);
+  mission.done = true;
+  mission.result = 'landed';
+  endGame('MISSION COMPLETE', [...missionSummary(mission), judged.quality]);
 }
 
 function stepGame(dt) {

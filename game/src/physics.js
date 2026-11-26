@@ -131,20 +131,29 @@ export function stepPlane(plane, dt, ground, ctl) {
       if (plane.damage >= 100) return 'crash';
       return 'strike';
     }
-    // Rolling on the ground: brake and drag bleed speed, the nose stays level.
+    // Rolling on the ground: brake and drag bleed speed. The nose stays
+    // level unless the pilot is pulling up for rotation at flying speed:
+    // zeroing the pitch here would make takeoff impossible, since the
+    // liftoff check below reads the pitch the pilot built.
     plane.verticalSpeed = 0;
-    plane.pitch = 0;
     plane.bank *= Math.max(0, 1 - dt * 3);
     if (ctl.brake) plane.speed = Math.max(0, plane.speed - 34 * dt);
     if (plane.speed < FLIGHT.takeoffSpeed && plane.throttle < 0.2) {
       plane.speed = Math.max(0, plane.speed - 6 * dt);
     }
+    if (plane.speed < FLIGHT.takeoffSpeed || ctl.pitch >= 0) {
+      plane.pitch = 0;
+    }
   } else {
     plane.onGround = false;
     if (wasGround && plane.speed >= FLIGHT.takeoffSpeed) return 'takeoff';
   }
+  // Liftoff: rotation speed, power on, nose up. The half-metre hop clears
+  // the ground-contact band at once: without it the plane porpoises on the
+  // runway, touching down every other tick at rotation climb rates.
   if (plane.speed >= FLIGHT.takeoffSpeed && plane.onGround && plane.throttle > 0.7 && plane.pitch > 4) {
     plane.onGround = false;
+    plane.y = groundY + 0.5;
     return 'takeoff';
   }
   plane.airborne = !plane.onGround;
